@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EMI Calculator</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #0f172a;
+      color: white;
+      margin: 0;
+      padding: 20px;
+      text-align: center;
+    }
+    h1 {
+      color: #a855f7;
+    }
+    .container {
+      max-width: 800px;
+      margin: 30px auto;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+    }
+    .card {
+      background: #1e293b;
+      border-radius: 15px;
+      padding: 20px;
+      text-align: left;
+    }
+    input[type=range], input[type=number] {
+      width: 100%;
+      margin: 8px 0;
+      padding: 8px;
+      border-radius: 6px;
+      border: none;
+    }
+    .summary {
+      font-size: 18px;
+      margin: 10px 0;
+    }
+    canvas {
+      max-width: 100%;
+    }
+    @media (min-width: 768px) {
+      .container {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+    .section-title {
+      margin-top: 50px;
+      font-size: 22px;
+      font-weight: bold;
+      color: #fbbf24;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Randhir EMI Calculator</h1>
+  <p>Plan your loans with precision and get instant insights.</p>
+
+  <!-- CALCULATOR 1: SLIDERS -->
+  <h2 class="section-title">Calculator 1: Automatic</h2>
+  <div class="container">
+    <!-- Loan Details -->
+    <div class="card">
+      <h2>Loan Details</h2>
+      <label>Loan Amount: ₹<span id="loanAmountValue">5000</span></label>
+      <input type="range" id="loanAmount" min="5000" max="300000" step="1000" value="5000">
+
+      <label>Interest Rate: <span id="interestRateValue">1</span>%</label>
+      <input type="range" id="interestRate" min="1" max="25" step="0.1" value="1">
+
+      <label>Loan Tenure: <span id="loanTenureValue">1</span> Year</label>
+      <input type="range" id="loanTenure" min="1" max="10" step="0.5" value="1">
+    </div>
+
+    <!-- Loan Summary -->
+    <div class="card">
+      <h2>Loan Summary</h2>
+      <p class="summary">Monthly EMI: ₹<span id="emi">0</span></p>
+      <p class="summary">Total Interest: ₹<span id="totalInterest">0</span></p>
+      <p class="summary">Total Payment: ₹<span id="totalPayment">0</span></p>
+      <canvas id="chart"></canvas>
+    </div>
+  </div>
+
+  <!-- CALCULATOR 2: MANUAL INPUT -->
+  <h2 class="section-title">Calculator 2: Manual</h2>
+  <div class="container">
+    <!-- Loan Details -->
+    <div class="card">
+      <h2>Loan Details</h2>
+      <label>Loan Amount:</label>
+      <input type="number" id="loanAmountManual" value="5000" min="5000" max="300000" step="1000">
+
+      <label>Interest Rate (%):</label>
+      <input type="number" id="interestRateManual" value="1" min="1" max="25" step="0.1">
+
+      <label>Loan Tenure (Years):</label>
+      <input type="number" id="loanTenureManual" value="1" min="1" max="10" step="1">
+    </div>
+
+    <!-- Loan Summary -->
+    <div class="card">
+      <h2>Loan Summary</h2>
+      <p class="summary">Monthly EMI: ₹<span id="emiManual">0</span></p>
+      <p class="summary">Total Interest: ₹<span id="totalInterestManual">0</span></p>
+      <p class="summary">Total Payment: ₹<span id="totalPaymentManual">0</span></p>
+      <canvas id="chartManual"></canvas>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    // --------- CALCULATOR 1 (SLIDERS) ---------
+    const loanAmount = document.getElementById('loanAmount');
+    const interestRate = document.getElementById('interestRate');
+    const loanTenure = document.getElementById('loanTenure');
+
+    const loanAmountValue = document.getElementById('loanAmountValue');
+    const interestRateValue = document.getElementById('interestRateValue');
+    const loanTenureValue = document.getElementById('loanTenureValue');
+
+    const emiOutput = document.getElementById('emi');
+    const totalInterestOutput = document.getElementById('totalInterest');
+    const totalPaymentOutput = document.getElementById('totalPayment');
+
+    const ctx = document.getElementById('chart').getContext('2d');
+    let chart = new Chart(ctx, {
+      type: 'pie',
+      data: {
+        labels: ['Principal Amount', 'Total Interest'],
+        datasets: [{
+          data: [0, 0],
+          backgroundColor: ['#6366f1', '#ec4899']
+        }]
+      }
+    });
+
+    function calculateEMI() {
+      const P = parseFloat(loanAmount.value);
+      const r = parseFloat(interestRate.value) / 12 / 100;
+      const n = parseInt(loanTenure.value) * 12;
+
+      const emi = (P * r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1);
+      const totalPayment = emi * n;
+      const totalInterest = totalPayment - P;
+
+      emiOutput.textContent = emi.toFixed(2);
+      totalInterestOutput.textContent = totalInterest.toFixed(2);
+      totalPaymentOutput.textContent = totalPayment.toFixed(2);
+
+      loanAmountValue.textContent = P.toLocaleString();
+      interestRateValue.textContent = parseFloat(interestRate.value).toFixed(1);
+      loanTenureValue.textContent = loanTenure.value;
+
+      chart.data.datasets[0].data = [P, totalInterest];
+      chart.update();
+    }
+
+    loanAmount.addEventListener('input', calculateEMI);
+    interestRate.addEventListener('input', calculateEMI);
+    loanTenure.addEventListener('input', calculateEMI);
+    calculateEMI();
+
+    // --------- CALCULATOR 2 (MANUAL INPUT) ---------
+    const loanAmountManual = document.getElementById('loanAmountManual');
+    const interestRateManual = document.getElementById('interestRateManual');
+    const loanTenureManual = document.getElementById('loanTenureManual');
+
+    const emiManualOutput = document.getElementById('emiManual');
+    const totalInterestManualOutput = document.getElementById('totalInterestManual');
+    const totalPaymentManualOutput = document.getElementById('totalPaymentManual');
+
+    const ctxManual = document.getElementById('chartManual').getContext('2d');
+    let chartManual = new Chart(ctxManual, {
+      type: 'pie',
+      data: {
+        labels: ['Principal Amount', 'Total Interest'],
+        datasets: [{
+          data: [0, 0],
+          backgroundColor: ['#06b6d4', '#f97316']
+        }]
+      }
+    });
+
+    function calculateEMIManual() {
+      const P = parseFloat(loanAmountManual.value);
+      const r = parseFloat(interestRateManual.value) / 12 / 100;
+      const n = parseInt(loanTenureManual.value) * 12;
+
+      const emi = (P * r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1);
+      const totalPayment = emi * n;
+      const totalInterest = totalPayment - P;
+
+      emiManualOutput.textContent = emi.toFixed(2);
+      totalInterestManualOutput.textContent = totalInterest.toFixed(2);
+      totalPaymentManualOutput.textContent = totalPayment.toFixed(2);
+
+      chartManual.data.datasets[0].data = [P, totalInterest];
+      chartManual.update();
+    }
+
+    loanAmountManual.addEventListener('input', calculateEMIManual);
+    interestRateManual.addEventListener('input', calculateEMIManual);
+    loanTenureManual.addEventListener('input', calculateEMIManual);
+    calculateEMIManual();
+  </script>
+</body>
+</html>
